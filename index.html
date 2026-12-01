@@ -375,6 +375,23 @@
 .feedback-item b{font-size:18px}.feedback-item p{font-size:16px;margin:5px 0 0}
 @media(max-width:600px){.student-answer{padding:13px 10px}.student-answer .answer-choice{padding:12px}
   .triple-item{padding:11px}.triple-item .choice-group{display:flex;gap:8px}.triple-item .radio-btn{font-size:18px}}
+.sync-banner{margin:8px auto 12px;padding:8px 13px;border-radius:12px;max-width:720px;
+  background:#fff2c9;color:#6e5261;font-size:13px;font-weight:800;text-align:center}
+.sync-banner.ok{background:#d9f8e9;color:#336d58}
+.k-batch-item{background:#fff;border:2px solid #e6ddf5;border-radius:13px;padding:12px 14px;margin:10px 0}
+.k-batch-item h3{font-size:17px;line-height:1.35;color:#58478f;margin:0 0 10px}
+.k-batch-item label{display:block;padding:7px;border-bottom:1px solid #f0eaf8;font-size:15px;line-height:1.35}
+.k-batch-item input{margin-right:7px;accent-color:#6654b2}
+.answer-pending{background:#fff0d7;color:#795c3c;border:2px dashed #e1b76a;border-radius:14px;padding:13px;font-weight:800;text-align:center}
+.answer-late{background:#f8e5e9;color:#884758;border-color:#d9a6b5}
+.projector .question-panel .p4-choices{grid-template-columns:repeat(2,minmax(0,1fr))}
+.projector .question-panel .p4-choices .answer-choice{font-size:clamp(15px,1.22vw,19px);text-align:left}
+.projector .p4-grid{grid-template-columns:repeat(5,minmax(0,1fr));gap:7px}
+.projector .p4-grid .qbox{min-width:0;padding:7px;font-size:12px}
+.projector .p4-grid .qbox h3{font-size:14px;margin:3px 0}
+.projector .p4-grid .answer-stat{font-size:12px;gap:5px}
+.projector .answer-highlight>strong.p4-answer{font-size:clamp(19px,2.4vw,35px)}
+@media(max-width:1000px){.projector .p4-grid{grid-template-columns:repeat(3,minmax(0,1fr))}}
 
 </style></head><body>
 <div id="app"></div><div id="toast" class="toast hidden" role="status"></div>
@@ -382,7 +399,7 @@
 <div id="loading" class="loading-mask hidden" role="status" aria-live="polite"><div><div class="loading-wheel"></div><span id="loading-label">กำลังเชื่อมต่อ...</span><p style="font-size:13px;opacity:.75">โปรดรอสักครู่</p></div></div>
 <audio id="bgm" loop preload="none"></audio>
 <script>
-/* ศึกคนดวงดี v12 | เปิดคำถามทันทีหลังโหลด, เลขด่านชัด, เตือนรหัสครูผิด | GS v10 */
+/* ศึกคนดวงดี v13 | GS v11 / K 5 ข้อ / P4 5 ข้อ / ออฟไลน์รอส่ง / ลดการอ่านชีต */
 const API='https://script.google.com/macros/s/AKfycbwJHNmQVsdUSQzy3gH8Y6vGGaswy5EymEx09gS9ewl0gu6j8TZbo4X2nKiDTqzU6mMT/exec';
 const SHEET_URL='https://docs.google.com/spreadsheets/d/1iLKSq7UXITmYcSxI2Ap_BQ0AyNeyRi17os51j3maswI/edit';
 const BGM_FILE='audio/background.mp3';
@@ -391,6 +408,15 @@ const ROLES=['หมาป่า','แม่มด','นายพราน','ห
 const FACE={'หมาป่า':'🐺','แม่มด':'🧙','นายพราน':'🏹','หมอดู':'🔮','อัศวิน':'🛡️','ชาวบ้าน':'🏡'};
 const IMG={'หมาป่า':'mapa.png','แม่มด':'maemod.png','นายพราน':'naipran.png',
   'หมอดู':'modoo.png','อัศวิน':'atsawin.png','ชาวบ้าน':'chaoban.png'};
+const K_IDS=['K1','K2','K3','K4','K5'];
+const K_QUESTIONS=[
+  ['ข้อใดเป็นลักษณะสำคัญของการทดลองสุ่ม','ก. ทราบผลที่จะเกิดขึ้นแน่นอน','ข. ทราบผลลัพธ์ที่อาจเกิด แต่ไม่ทราบผลจริงล่วงหน้า','ค. ไม่ทราบผลลัพธ์ที่อาจเกิดขึ้นเลย'],
+  ['วงล้อมีช่องสีแดง ฟ้า และเหลือง ก่อนหมุนเราทราบสิ่งใด','ก. สีที่จะหยุดแน่นอน','ข. สีทั้งหมดที่อาจหยุดได้','ค. สีที่จะหยุดต้องเหมือนครั้งก่อน'],
+  ['กล่องมีปากกาแดง 4 ด้าม น้ำเงิน 1 ด้าม หยิบ 1 ด้ามโดยไม่มอง ข้อใดถูกต้อง','ก. ได้สีแดงแน่นอน','ข. ได้สีน้ำเงินแน่นอน','ค. อาจได้สีแดงหรือสีน้ำเงิน'],
+  ['โยนเหรียญครั้งแรกออกหัว เมื่อโยนอีกครั้งภายใต้เงื่อนไขเดิม ผลอาจเป็นอย่างไร','ก. หัวหรือก้อย','ข. หัวเท่านั้น','ค. ก้อยเท่านั้น'],
+  ['จับสลากเลือกกีฬา 1 ชนิดจากฟุตบอล บาสเกตบอล และแบดมินตัน ครั้งนี้ได้บาสเกตบอล ข้อใดถูกต้อง',
+    'ก. บาสเกตบอลเป็นผลจริงครั้งนี้ แต่ก่อนจับทั้ง 3 ชนิดอาจเกิดขึ้นได้','ข. ก่อนจับทราบแน่นอนว่าจะได้บาสเกตบอล','ค. เมื่อจับอีกครั้งต้องได้บาสเกตบอล']
+];
 const STAGE={
   1:{name:'เปิดมาก็ลาก่อน!',rule:r=>`ด่านนี้สุ่มการ์ดออก ${r.students===30?2:1} ใบ!`,
     sub:r=>`ทุกคนที่ถือการ์ดชื่อเดียวกับที่ถูกสุ่มจะตกรอบ · แต่ละกลุ่มเหลือ 4 คน`},
@@ -400,12 +426,14 @@ const STAGE={
 };
 const REASONS={
   PRE:'ทราบว่ามีการ์ดใบใดบ้าง แต่ยังไม่รู้แน่นอนว่าใบใดจะถูกสุ่มออก',
-  K1:'ก่อนสุ่ม เรารู้ว่าการ์ดใดมีโอกาสถูกหยิบ แต่ยังไม่รู้ผลที่จะเกิดขึ้นจริง',
-  K2:'การทดลองสุ่มรู้ผลลัพธ์ที่อาจเกิดขึ้น แต่ทำนายผลจริงล่วงหน้าไม่ได้แน่นอน',
+  K1:'รู้ผลลัพธ์ที่อาจเกิดขึ้น แต่ไม่สามารถบอกผลจริงล่วงหน้าได้แน่นอน',
+  K2:'ก่อนหมุนเรารู้สีทั้งหมดที่มีโอกาสเกิดขึ้น แต่ไม่ทราบสีที่จะออกจริง',
   P2:'หยิบพร้อมกันโดยไม่คำนึงถึงลำดับ จึงไม่นับคู่ที่สลับตำแหน่งซ้ำ',
   P3:'การ์ดที่เหลือ 2 ใบ ต่างก็เป็นผลลัพธ์ที่อาจถูกหยิบได้',
-  P4:'ก. ไม่ทราบแน่นอนว่ากลุ่มใดจะออก ส่วน ข. และ ค. ทราบผู้ชนะล่วงหน้า',
-  K3:'การทดลองสุ่มซ้ำอาจได้ผลเหมือนเดิม หรือแตกต่างจากครั้งก่อนก็ได้'
+  P4:'ก และ ง เป็นการทดลองสุ่ม ส่วน ข ค และ จ เป็นการกำหนดผลจากเงื่อนไขที่ทราบ',
+  K3:'แม้จำนวนปากกาแต่ละสีไม่เท่ากัน ก็ยังไม่ทราบแน่นอนว่าจะหยิบได้สีใด',
+  K4:'การทดลองซ้ำภายใต้เงื่อนไขเดิมอาจได้ผลเหมือนหรือต่างจากเดิม',
+  K5:'ผลจริงครั้งนี้เป็นเพียงหนึ่งผลจากผลลัพธ์ทั้งหมดที่อาจเกิดขึ้น'
 };
 const S={mode:'landing',pin:'',room:null,student:null,pass:sessionStorage.getItem('luck_admin')||'',loginError:'',
   report:null,tab:'overview',viewKey:'',busy:false,
@@ -413,7 +441,7 @@ const S={mode:'landing',pin:'',room:null,student:null,pass:sessionStorage.getIte
   bgmVolume:Number(localStorage.getItem('luck_bgm_volume')??100),
   sfxVolume:Number(localStorage.getItem('luck_sfx_volume')??100),soundPanel:false,
   timerPaused:false,timerPauseAt:0,clockKey:'',champion:null,
-  fx:null,fxKind:null,fxStopTimer:null};
+  fx:null,fxKind:null,fxStopTimer:null,online:navigator.onLine!==false,syncBusy:false};
 const $=id=>document.getElementById(id),delay=ms=>new Promise(ok=>setTimeout(ok,ms));
 const esc=v=>String(v??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
 const uid=()=>crypto.randomUUID(),img=role=>'images/'+(IMG[role]||'cardmaster.png');
@@ -427,31 +455,40 @@ const msg={ADMIN_DENIED:'รหัสครูไม่ถูกต้อง',AD
   ROLE_ALREADY_USED_IN_GROUP:'ตัวละครนี้มีคนใช้ในกลุ่มแล้ว',GROUP_FULL:'กลุ่มนี้เต็มแล้ว',ROOM_FULL:'ห้องนี้เต็มแล้ว',
   QUESTION_NOT_OPEN:'ครูยังไม่เปิดรับคำตอบ หรือปิดรับแล้ว',EXPECTED_SCENE_REQUIRED:'ข้อมูลฉากไม่ตรง กรุณาโหลดเกมใหม่',
   SCENE_OUT_OF_SYNC:'หน้าจอไม่ตรงกับเกม กรุณาโหลดใหม่',NO_STUDENTS:'ยังไม่มีนักเรียนลงทะเบียน',
-  INVALID_STAGE_CHANGE:'ยังไม่ถึงขั้นตอนนี้ของเกม',P4_NEEDS_THREE_CHOICES:'กรุณาตอบสถานการณ์ทั้ง 3 ข้อ',
+  INVALID_STAGE_CHANGE:'ยังไม่ถึงขั้นตอนนี้ของเกม',P4_NEEDS_FIVE_CHOICES:'กรุณาตอบสถานการณ์ทั้ง 5 ข้อ',
+  K_NEEDS_FIVE_CHOICES:'กรุณาตอบ K ให้ครบทั้ง 5 ข้อ',K_NOT_OPEN:'ครูปิดรับคำถาม K แล้ว',
+  SERVER_BUSY_RETRY:'ระบบมีผู้ส่งพร้อมกันมาก กำลังรอส่งซ้ำให้อัตโนมัติ',
   INVALID_CHOICE:'กรุณาเลือกคำตอบ',ENTER_NUMBER:'กรุณากรอกจำนวนเป็นตัวเลข'};
 const friendly=e=>msg[e.message]||e.message||'การเชื่อมต่อขัดข้อง';
 function toast(t,bad=false){const x=$('toast');x.textContent=t;x.className='toast'+(bad?' error':'');
   clearTimeout(toast.id);toast.id=setTimeout(()=>x.classList.add('hidden'),4600);}
+function connection(ok){S.online=!!ok;const el=$('connection-status');if(el){
+    el.classList.toggle('hidden',S.online);el.textContent='📡 สัญญาณขัดข้อง — ทำใบภารกิจต่อได้ คำตอบที่กดส่งจะเก็บรอในเครื่อง';}}
 function loading(on,label='กำลังดึงข้อมูล...'){const el=$('loading');if(!el)return;
   $('loading-label').textContent=label;el.classList.toggle('hidden',!on);}
 async function guarded(f,label){if(S.busy)return;S.busy=true;loading(true,label);
   try{await f();}catch(e){console.warn(e);toast(friendly(e),true);}finally{S.busy=false;loading(false);}}
-function jsonp(p){return new Promise((resolve,reject)=>{
+function jsonp(p,timeoutMs=8000){return new Promise((resolve,reject)=>{
   const cb='c'+uid().replaceAll('-',''),script=document.createElement('script');let done=false;
   const end=(data,err)=>{if(done)return;done=true;clearTimeout(timer);script.remove();delete window[cb];
-    err?reject(err):resolve(data);};const timer=setTimeout(()=>end(null,Error('เชื่อมต่อหมดเวลา')),9000);
+    err?reject(err):resolve(data);};const timer=setTimeout(()=>end(null,Error('เชื่อมต่อหมดเวลา')),timeoutMs);
   window[cb]=data=>end(data);script.onerror=()=>end(null,Error('เชื่อมต่อ Google Sheets ไม่ได้'));
   script.src=API+'?'+new URLSearchParams({...p,callback:cb,t:Date.now()});document.head.appendChild(script);
 });}
-async function post(action,data={},admin=false){const requestId=uid(),payload=new URLSearchParams({action,requestId,...data});
+async function post(action,data={},admin=false,requestId=uid(),retry=0){const payload=new URLSearchParams({action,requestId,...data});
   if(admin)payload.set('adminPassword',S.pass);
+  if(navigator.onLine===false)throw Error('ออฟไลน์อยู่ ระบบจะลองส่งอีกครั้งเมื่อเชื่อมต่อได้');
   await Promise.race([fetch(API,{method:'POST',mode:'no-cors',body:payload,cache:'no-store'}).catch(()=>{}),delay(900)]);
-  for(let i=0;i<32;i++){await delay(i<6?450:1100);
-    try{const r=await jsonp({action:'receipt',requestId});if(r.error==='WAITING')continue;
-      if(!r.ok)throw Error(r.error||'SERVER_ERROR');return r.data;
+  for(let i=0;i<12;i++){await delay(i<4?350+Math.random()*550:900+Math.random()*1100);
+    try{const r=await jsonp({action:'receipt',requestId},4500);if(r.error==='WAITING')continue;
+      if(!r.ok){if(admin&&r.error==='SERVER_BUSY_RETRY'&&retry<2){
+        await delay(750+Math.random()*1500);return post(action,data,admin,requestId,retry+1);}
+        throw Error(r.error||'SERVER_ERROR');}
+      connection(true);return r.data;
     }catch(e){if(['เชื่อมต่อ Google Sheets ไม่ได้','เชื่อมต่อหมดเวลา'].includes(e.message))continue;throw e;}}
-  throw Error('ยังไม่ได้รับการยืนยัน ลองตรวจอินเทอร์เน็ตแล้วเข้าห้องเดิม');}
-async function getRoom(pin){const res=await jsonp({action:'room',pin});if(!res.ok)throw Error(res.error);return res.game;}
+  connection(false);throw Error('ยังไม่ได้รับการยืนยัน ระบบจะเก็บคำตอบไว้และลองส่งใหม่');}
+async function getRoom(pin){const res=await jsonp({action:'room',pin});if(!res.ok)throw Error(res.error);
+  connection(true);return res.game;}
 let audioCtx;
 function audioReady(){if(!audioCtx){const Audio=window.AudioContext||window.webkitAudioContext;
   if(Audio)audioCtx=new Audio();}if(audioCtx?.state==='suspended')audioCtx.resume().catch(()=>{});return audioCtx;}
@@ -521,6 +558,35 @@ function storeSent(q,answer){const a=getSent();let v=answer;
   localStorage.setItem(sentKey(),JSON.stringify(a));}
 function ownAnswer(q){const v=getSent()[q];return v&&typeof v==='object'&&'answer'in v?v.answer:null;}
 function saveStudent(){if(S.student)localStorage.setItem('luck_v6_student',JSON.stringify(S.student));}
+function pendingKey(){return 'luck_v13_pending_'+(S.room?.roomId||S.pin)+'_'+S.student?.rollNo;}
+function getPending(){try{return JSON.parse(localStorage.getItem(pendingKey())||'{}');}catch(_){return {};}}
+function savePending(data){localStorage.setItem(pendingKey(),JSON.stringify(data));}
+function queueAnswer(q,answer){const p=getPending();p[q]={answer,requestId:uid(),attempts:0,nextAt:0,late:false};savePending(p);}
+function roomCacheKey(pin){return 'luck_v13_room_'+pin;}
+function saveRoom(r){if(S.mode==='studentRoom')try{localStorage.setItem(roomCacheKey(r.pin),JSON.stringify(r));}catch(_){}}
+function cachedRoom(pin){try{return JSON.parse(localStorage.getItem(roomCacheKey(pin))||'null');}catch(_){return null;}}
+function pendingNotice(q){const a=getPending()[q];if(!a)return '';
+  return `<div class="answer-pending ${a.late?'answer-late':''}">${a.late?
+    '📄 ครูปิดรับคำตอบแล้ว ข้อมูลยังอยู่ในเครื่อง ให้ใช้ใบภารกิจเป็นหลักฐาน':
+    '⏳ บันทึกคำตอบในเครื่องแล้ว · กำลังรอส่งเข้าระบบอัตโนมัติ'}</div>`;}
+function refreshAnswerUI(q){if(S.mode!=='studentRoom')return;
+  if(q===S.room?.questionId||(q==='KALL'&&K_IDS.includes(S.room?.questionId)))render();}
+async function syncPending(){if(S.syncBusy||!S.student||!S.room||navigator.onLine===false)return;
+  const pending=getPending(),now=Date.now(),entry=Object.entries(pending).find(([,v])=>!v.late&&now>=(v.nextAt||0));
+  if(!entry)return;const [q,item]=entry,p=S.student;S.syncBusy=true;
+  try{const batch=q==='KALL',data={pin:S.pin,rollNo:p.rollNo,studentName:p.studentName,
+    sessionKey:p.sessionKey,...(batch?{answers:item.answer}:{questionId:q,answer:item.answer})};
+    const res=await post(batch?'answerBatch':'answer',data,false,item.requestId);
+    if(res.accepted){const latest=getPending();if(latest[q]?.requestId===item.requestId){delete latest[q];savePending(latest);}
+      if(batch){const answers=res.answers||(typeof item.answer==='string'?JSON.parse(item.answer):item.answer);
+        K_IDS.forEach(k=>storeSent(k,answers[k]));storeSent('KALL',answers);}
+      else storeSent(q,res.answer===undefined?item.answer:res.answer);
+      refreshAnswerUI(q);if(S.mode==='studentRoom')toast('✅ ส่งคำตอบสำเร็จแล้ว');}
+  }catch(e){const latest=getPending(),v=latest[q];if(v?.requestId===item.requestId){
+      if(['QUESTION_NOT_OPEN','K_NOT_OPEN'].includes(e.message))v.late=true;
+      else{v.attempts=(v.attempts||0)+1;v.nextAt=Date.now()+Math.min(45000,2500*2**Math.min(4,v.attempts))+Math.random()*2500;}
+      savePending(latest);refreshAnswerUI(q);}}
+  finally{S.syncBusy=false;}}
 function header(){const teacher=S.mode.startsWith('teacher'),pin=S.room?.pin||S.pin;
   return `<header class="topbar"><span class="badge">🎮 ${teacher?'TEACHER MODE':S.mode==='studentRoom'?'PLAYER MODE':'RANDOM SHOW'}</span>
     <div class="right">${pin?`<span class="pill gold">PIN ${esc(pin)}</span>`:''}
@@ -612,9 +678,9 @@ function nextLabel(r){if(r.phase==='LOBBY')return '🃏 เปิดตัวล
   if(r.phase==='QUESTION')return '📊 ดูผลตอบ';
   if(r.phase==='RESULTS')return '✨ เปิดเฉลย';
   if(r.phase==='REVEAL')return ['PRE','P2','P3','P4'].includes(r.questionId)?'🎲 เตรียมสุ่มการ์ด':
-    r.questionId==='K1'?'🧠 ไปข้อ K2':r.questionId==='K2'?'🧠 ไปข้อ K3':'📝 ไป Exit Ticket';
+    K_IDS.includes(r.questionId)&&r.questionId!=='K5'?`🧠 ไปข้อ K${Number(r.questionId[1])+1}`:'📝 ไป Exit Ticket';
   if(r.phase==='DRAW')return r.stage===4?'🧠 สรุปองค์ความรู้':`🚀 เปิดด่านที่ ${r.stage+1}`;
-  if(r.phase==='SUMMARY')return '🧠 เริ่มคำถาม K1–K3';return '';}
+  if(r.phase==='SUMMARY')return '🧠 เริ่มคำถาม K1–K5';return '';}
 function actionButton(r){return r.phase==='EXIT'?'':`<div class="actions"><button class="btn primary big" data-act="next-scene">${nextLabel(r)}</button></div>`;}
 function teacherRoomView(){const r=S.room;if(!r)return '';
   if(r.phase==='LOBBY')return `<section class="mission"><div class="mission-tag">GAME ROOM READY</div>
@@ -655,25 +721,27 @@ function teacherRoomView(){const r=S.room;if(!r)return '';
     </section>`;
   return `<section class="mission"><div class="mission-tag">EXIT TICKET · PAPER ONLY</div>
     <h1>🎯 สุ่มให้แฟร์ ใช้ได้จริง!</h1><p class="lead">ภารกิจสุดท้ายก่อนออกจากเกม</p></section>
-    <section class="panel wide"><div class="exit-prompt">นักเรียนจะนำการทดลองสุ่มไปใช้ตัดสินใจในชีวิตประจำวันได้อย่างไร?</div>
+    <section class="panel wide"><div class="exit-prompt">นักเรียนจะนำการทดลองสุ่มไปช่วยตัดสินใจเรื่องใดในชีวิตประจำวัน จะใช้วิธีใด และมีประโยชน์อย่างไร?</div>
       <p class="exit-hints">📝 เขียนในใบภารกิจ: สถานการณ์ • วิธีสุ่ม • ประโยชน์</p>
       <p class="center muted">ประมาณ 2 นาที · ถ้าไม่ทันเขียนต่อได้ · ไม่ต้องส่งมือถือ</p>
       <div class="actions"><button class="btn mint" data-act="reports">📊 รายงานผลชั้นเรียน</button></div></section>`;}
-function qBadge(r){return /^K[123]$/.test(r.questionId)?`🧠 ตรวจสอบความรู้ ${r.questionId} / 3`:`ภารกิจ ${r.stage} · MATH MISSION`;}
+function qBadge(r){return K_IDS.includes(r.questionId)?`🧠 ตรวจสอบความรู้ ${r.questionId} / 5`:`ภารกิจ ${r.stage} · MATH MISSION`;}
 function questionTeacherView(r){const q=r.question||{},isP4=r.questionId==='P4';
   return `<section class="mission question-heading"><div class="mission-tag">${qBadge(r)}</div>
     <h1>❓ ถึงเวลาคิด!</h1></section>
     <section class="panel wide question-panel"><div class="question-label math-label">❓ คำถามคณิตศาสตร์</div>
       <div class="question-title math-focus">${esc(q.text||'')}</div>
-      ${isP4?`<div class="answer-choices">${q.scenarios.map(t=>`<div class="answer-choice">${esc(t)}</div>`).join('')}</div>`:
+      ${isP4?`<div class="answer-choices p4-choices">${q.scenarios.map(t=>`<div class="answer-choice">${esc(t)}</div>`).join('')}</div>`:
         q.options?`<div class="answer-choices">${q.options.map(t=>`<div class="answer-choice">${esc(t)}</div>`).join('')}</div>`:''}
       ${['P2','P3'].includes(r.questionId)?`<div class="hud"><span class="timer" id="timer">03:00</span>
         <button class="btn" data-act="timer-pause" id="pause-btn">⏸ พักเวลา</button>
         <button class="btn" data-act="timer-reset">↻ เริ่ม 3 นาทีใหม่</button></div>`:''}
-      <div class="worksheet-cue">📄 ${/^K[123]$/.test(r.questionId)?`ใบภารกิจ · ชวนคิดหลังเกม ${r.questionId}`:`ใบภารกิจด่าน ${r.stage}`}</div>
+      <div class="worksheet-cue">📄 ${K_IDS.includes(r.questionId)?`ใบภารกิจ · ชวนคิดหลังเกม ${r.questionId}`:`ใบภารกิจด่าน ${r.stage}`}</div>
       <p class="muted center worksheet-hint">${r.questionId==='P2'?'เขียนชื่อการ์ดที่เหลือ แผนภาพ และผลลัพธ์ทั้งหมดในใบภารกิจ':
         r.questionId==='P3'?'เขียนผลลัพธ์ทั้งหมดลงใบภารกิจ':
-        r.questionId==='P4'?'เลือกทั้ง 3 สถานการณ์ในใบภารกิจและมือถือ':'เลือกคำตอบในใบภารกิจและมือถือ'}</p>
+        r.questionId==='P4'?'เลือกทั้ง 5 สถานการณ์ในใบภารกิจและมือถือ':
+        K_IDS.includes(r.questionId)?'มือถือส่ง K1–K5 รวมครั้งเดียว · ครูเฉลยแยกทีละข้อ':
+        'เลือกคำตอบในใบภารกิจและมือถือ'}</p>
       <div class="question-controls"><span class="live-progress">📨 ส่งคำตอบ <strong data-live="submitted">${r.submitted}</strong> / ${r.registered} คน</span>
         ${actionButton(r)}</div>
       ${r.registered?answerProgress(r):''}
@@ -681,28 +749,17 @@ function questionTeacherView(r){const q=r.question||{},isP4=r.questionId==='P4';
 function statBars(distribution,total){return Object.entries(distribution||{}).sort((a,b)=>b[1]-a[1]).map(([v,n])=>
   `<div class="answer-stat"><span class="label">${esc(v)}</span><span class="bar"><span class="fill" style="display:block;width:${total?n/total*100:0}%"></span></span>
     <span class="count">${n}</span></div>`).join('')||'<p class="muted">ยังไม่มีคำตอบ</p>';}
-function resultsTeacherView(r){const st=r.questionStats||{submitted:0,distribution:{}},isP4=r.questionId==='P4';
-  return `<section class="mission"><div class="mission-tag">MISSION ${r.stage} · ANSWER RESULTS</div>
-    <h1>📊 มาดูคำตอบกัน!</h1></section><section class="panel wide">
-    <div class="question-title" style="font-size:clamp(21px,2.4vw,32px)">${esc(r.question?.text||'')}</div>
-    <div class="live-progress">ส่งแล้ว ${st.submitted} / ${r.registered} คน</div>
-    ${answerProgress(r)}
-    ${isP4?`<div class="question-grid">${st.distribution.map((d,i)=>`<div class="qbox"><h3>สถานการณ์ ${'กขค'[i]}</h3>
-      ${statBars(d,st.submitted)}</div>`).join('')}</div>`:statBars(st.distribution,st.submitted)}
-    <div class="discussion-guide">💬 ${st.submitted===r.registered?'ทุกคนส่งแล้ว ชวนคิดว่าแต่ละคำตอบแตกต่างกันตรงไหน':
-      'ยังมีคนไม่ได้ส่งคำตอบ ชวนเพื่อนอธิบายแนวคิดสั้น ๆ ก่อนเฉลย'}</div>${actionButton(r)}
-    </section>`;}
 function revealTeacherView(r){const q=r.question||{},a=r.reveal?.answer,opts=q.options||[],id=r.questionId,shown=r.phase==='REVEAL';
   const stats=r.questionStats||{submitted:0,distribution:{}},p4=id==='P4';
-  const summary=p4?`<div class="question-grid">${(stats.distribution||[]).map((d,i)=>
-    `<div class="qbox"><h3>สถานการณ์ ${'กขค'[i]}</h3>${statBars(d,stats.submitted)}</div>`).join('')}</div>`:
+  const summary=p4?`<div class="question-grid p4-grid">${(stats.distribution||[]).map((d,i)=>
+    `<div class="qbox"><h3>สถานการณ์ ${'กขคงจ'[i]}</h3>${statBars(d,stats.submitted)}</div>`).join('')}</div>`:
     statBars(stats.distribution,stats.submitted);
-  const answerText=p4?'ก. เป็น · ข. ไม่เป็น · ค. ไม่เป็น':
+  const answerText=p4?'ก. เป็น · ข. ไม่เป็น · ค. ไม่เป็น · ง. เป็น · จ. ไม่เป็น':
     id==='PRE'?a:opts.length?opts[['ก','ข','ค'].indexOf(a)]||String(a):a+' แบบ';
   const outcomeList=r.reveal?.outcomes?`<div class="answer-pair">${r.reveal.outcomes.map(x=>
     `<span>${x.map(esc).join(' + ')}</span>`).join('')}</div>`:'';
   const correct=r.questionStats?.correct,allRight=Array.isArray(correct)?correct.every(n=>n===r.registered):correct===r.registered;
-  return `<section class="mission answer-heading"><div class="mission-tag">${shown?'✅ เฉลยคณิตศาสตร์':'📊 ผลตอบจากทั้งห้อง'} · ${/^K[123]$/.test(id)?id:`ด่าน ${r.stage}`}</div>
+  return `<section class="mission answer-heading"><div class="mission-tag">${shown?'✅ เฉลยคณิตศาสตร์':'📊 ผลตอบจากทั้งห้อง'} · ${K_IDS.includes(id)?id:`ด่าน ${r.stage}`}</div>
     <h1>${shown?'เฉลยคำตอบที่ถูกต้อง!':'มาดูคำตอบกัน!'}</h1></section>
     <section class="panel wide answer-panel">
       <div class="answer-question">${esc(q.text||'')}</div>
@@ -710,7 +767,7 @@ function revealTeacherView(r){const q=r.question||{},a=r.reveal?.answer,opts=q.o
         ${summary}</div><div class="teacher-discussion">💬 ชวนคิดว่าแต่ละคนเลือกคำตอบนี้เพราะอะไร</div>
         <div class="actions"><button class="btn primary big" data-act="show-answer">✅ เปิดเฉลยคำตอบ!</button></div>`:
         `<div class="answer-highlight"><span>✅ เฉลยคำตอบที่ถูกต้อง</span>
-          <strong class="${id==='P2'||id==='P3'?'numeric':''}">${esc(answerText)}</strong></div>
+          <strong class="${id==='P2'||id==='P3'?'numeric':p4?'p4-answer':''}">${esc(answerText)}</strong></div>
          ${outcomeList}<div class="answer-reason">💡 ${esc(REASONS[id]||'')}</div>
          <div class="teacher-discussion">🎤 ${r.registered===0?'ชวนนักเรียนอธิบายเหตุผลจากใบภารกิจ':
            allRight?'ถ้าทุกคนตอบถูก: “เรารู้ได้อย่างไรว่าคำตอบนี้ถูกต้อง?”':
@@ -749,37 +806,43 @@ function drawTeacherView(r){const d=(r.draws||[]).find(x=>x.stage===r.stage),sur
       <strong>${survivors.map(esc).join(' · ')}</strong></section></div>
     <div class="survival-footer"><span>📢 ทุกกลุ่มที่ถือการ์ดชื่อตรงกับผลสุ่มจะตกรอบพร้อมกัน</span>
       ${actionButton(r)}<small>ผู้ที่ตกรอบยังต้องตอบคำถามและทำใบภารกิจต่อ</small></div>`;}
-function formQuestion(r){const q=r.question||{},id=r.questionId,done=getSent()[id];
-  const isK=/^K[123]$/.test(id),title=isK?`🧠 ชวนคิดหลังเกม · ${id}`:'❓ คำถามคณิตศาสตร์';
+function formQuestion(r){const q=r.question||{},id=r.questionId,isK=K_IDS.includes(id),key=isK?'KALL':id,
+  done=getSent()[key],pending=getPending()[key];
+  const title=isK?`🧠 ชวนคิดหลังเกม · ${id} / 5`:'❓ คำถามคณิตศาสตร์';
   const question=`<div class="question-label student-math-label">${title}</div><h2>${esc(q.text||'')}</h2>`;
-  if(done){const choices=q.type==='triple'?q.scenarios.map((t,i)=>`<div class="student-scenario-static"><b>สถานการณ์ ${'กขค'[i]}</b> ${esc(t.replace(/^[กขค]\.\s*/,''))}</div>`).join(''):
-    q.options?.map(t=>`<div class="student-choice-static">${esc(t)}</div>`).join('')||'';
+  if(done||pending){const choices=!isK&&q.type==='multi'?q.scenarios.map((t,i)=>
+    `<div class="student-scenario-static"><b>สถานการณ์ ${'กขคงจ'[i]}</b> ${esc(t.replace(/^[กขคงจ]\.\s*/,''))}</div>`).join(''):
+    !isK?q.options?.map(t=>`<div class="student-choice-static">${esc(t)}</div>`).join('')||'':'';
     return `<div class="student-answer student-prompt">${question}${choices}
-      <div class="notice student-sent">✅ ส่งคำตอบแล้ว · รอครูเปิดเฉลย</div></div>`;}
-  let control='';if(q.type==='number')control='<input class="input center" type="number" name="answer" min="0" max="99" inputmode="numeric" required placeholder="กรอกจำนวนผลลัพธ์ (แบบ)" style="font-size:27px">';
-  else if(q.type==='triple')control=`<div class="triple">${q.scenarios.map((txt,i)=>
-    `<div class="triple-item"><h3>สถานการณ์ ${'กขค'[i]}</h3><p>${esc(txt.replace(/^[กขค]\.\s*/,''))}</p>
-    <div class="scenario-prompt">❓ สถานการณ์นี้เป็นการทดลองสุ่มหรือไม่?</div>
+      ${pending?pendingNotice(key):'<div class="notice student-sent">✅ ส่งคำตอบแล้ว · รอครูเปิดเฉลย</div>'}</div>`;}
+  let control='';if(isK)control=`<div class="k-batch">${K_QUESTIONS.map((item,i)=>
+    `<div class="k-batch-item"><h3>ข้อ K${i+1} · ${esc(item[0])}</h3>${item.slice(1).map((opt,j)=>
+      `<label><input type="radio" name="k_${i}" value="${'กขค'[j]}" required> ${esc(opt)}</label>`).join('')}</div>`).join('')}</div>`;
+  else if(q.type==='number')control='<input class="input center" type="number" name="answer" min="0" max="99" inputmode="numeric" required placeholder="กรอกจำนวนผลลัพธ์ (แบบ)" style="font-size:27px">';
+  else if(q.type==='multi')control=`<div class="triple">${q.scenarios.map((txt,i)=>
+    `<div class="triple-item"><h3>สถานการณ์ ${'กขคงจ'[i]}</h3><p>${esc(txt.replace(/^[กขคงจ]\.\s*/,''))}</p>
+    <div class="scenario-prompt">❓ เป็นการทดลองสุ่มหรือไม่?</div>
     <div class="choice-group">${['เป็น','ไม่เป็น'].map(choice=>
       `<label class="radio-btn"><input type="radio" name="p4_${i}" value="${choice}" required> ${choice}</label>`).join('')}</div></div>`).join('')}</div>`;
   else control=`<div class="answer-choices">${(q.options||[]).map((opt,i)=>{
     const answer=id==='PRE'?opt:['ก','ข','ค'][i];return `<label class="answer-choice">
       <input type="radio" name="answer" value="${answer}" required> ${esc(opt)}</label>`;}).join('')}</div>`;
-  const hint=id==='P2'?'✏️ เขียนการ์ดที่เหลือ แผนภาพ และผลลัพธ์ทั้งหมดในใบภารกิจ':
-    id==='P3'?'✏️ เขียนผลลัพธ์ทั้งสองแบบในใบภารกิจ':
-    '✏️ ทำเครื่องหมายคำตอบในใบภารกิจด้วย';
-  return `<form class="student-answer student-prompt answer-form" data-q="${id}">
-    ${question}${control}<p class="muted center">${hint}</p>
-    <button class="btn primary big block" type="submit">📤 ส่งคำตอบ</button></form>`;}
+  const hint=isK?'✏️ ทำ K1–K5 ในใบภารกิจ แล้วกดส่งบนมือถือครั้งเดียว':
+    id==='P2'?'✏️ เขียนการ์ดที่เหลือ แผนภาพ และผลลัพธ์ทั้งหมดในใบภารกิจ':
+    id==='P3'?'✏️ เขียนผลลัพธ์ทั้งสองแบบในใบภารกิจ':'✏️ ทำเครื่องหมายคำตอบในใบภารกิจด้วย';
+  return `<form class="student-answer student-prompt answer-form" data-q="${key}">
+    ${isK?'<div class="question-label student-math-label">🧠 ตรวจสอบความรู้ 5 ข้อ</div>':question}
+    ${control}<p class="muted center">${hint}</p>
+    <button class="btn primary big block" type="submit">📤 ${isK?'ส่งคำตอบทั้ง 5 ข้อ':'ส่งคำตอบ'}</button></form>`;}
 function feedbackView(r){const id=r.questionId,correct=r.reveal?.answer,answer=ownAnswer(id),q=r.question||{};
   if(correct===undefined||correct===null)return '<div class="waiting">⏳ รอครูเปิดเฉลยคำตอบ</div>';
   if(id==='P4'){
-    const items=['ก','ข','ค'].map((letter,i)=>{const mine=Array.isArray(answer)?answer[i]:null,
+    const items=['ก','ข','ค','ง','จ'].map((letter,i)=>{const mine=Array.isArray(answer)?answer[i]:null,
       key=correct[i],ok=mine!==null&&mine!==undefined&&mine===key;
       return `<div class="feedback-item ${mine===null||mine===undefined?'unknown':ok?'is-correct':'is-wrong'}">
         <b>สถานการณ์ ${letter} · ${mine===null||mine===undefined?'ยังไม่มีข้อมูลคำตอบ':ok?'✅ ถูกต้อง':'❌ ยังไม่ตรง'}</b>
         <p>คำตอบของคุณ: <strong>${esc(mine??'—')}</strong> · เฉลย: <strong>${esc(key)}</strong></p></div>`;}).join('');
-    return `<div class="student-feedback"><div class="student-feedback-title">✨ เฉลยคำตอบด่าน 4</div>${items}
+    return `<div class="student-feedback"><div class="student-feedback-title">✨ เฉลยคำตอบด่าน 4</div>${pendingNotice('P4')}${items}
       <p class="feedback-worksheet">📄 ตรวจคำตอบในใบภารกิจด้วย</p></div>`;}
   const known=answer!==null&&answer!==undefined,ok=known&&
     (q.type==='number'?Number(answer)===Number(correct):String(answer)===String(correct));
@@ -787,6 +850,7 @@ function feedbackView(r){const id=r.questionId,correct=r.reveal?.answer,answer=o
     (q.options||[])[['ก','ข','ค'].indexOf(x)]||String(x);
   return `<div class="student-feedback ${!known?'unknown':ok?'is-correct':'is-wrong'}">
     <div class="student-feedback-title">${!known?'✨ เฉลยคำตอบ':ok?'✅ คุณตอบถูกต้อง!':'❌ คำตอบยังไม่ตรงเฉลย'}</div>
+    ${K_IDS.includes(id)?pendingNotice('KALL'):pendingNotice(id)}
     <p>คำตอบของคุณ</p><div class="student-feedback-answer">${known?esc(display(answer)):'— ไม่มีข้อมูลคำตอบในเครื่องนี้ —'}</div>
     <p>เฉลยที่ถูกต้อง</p><div class="student-feedback-key">${esc(display(correct))}</div>
     <p class="feedback-worksheet">📄 ${['P2','P3'].includes(id)?'อย่าลืมตรวจแผนภาพและวิธีคิดในใบภารกิจด้วย การตอบตัวเลขถูกยังไม่ยืนยันคะแนน P':'ตรวจคำตอบในใบภารกิจด้วย'}</p></div>`;}
@@ -797,36 +861,37 @@ function studentRoomView(){const r=S.room,p=S.student;if(!r||!p)return '';
     r.phase==='REVEAL'?feedbackView(r):
     r.phase==='DRAW'?`<div class="waiting ${status.out?'student-out':'student-alive'}">${won?'🏆 คุณคือแชมป์!':status.out?'❌ คุณตกรอบแล้ว! แต่ยังร่วมเรียนรู้ต่อ':'✅ คุณยังรอด! เตรียมลุ้นด่านต่อไป'}
       <p>${r.stage===4?'กลุ่มที่ได้มงคือ กลุ่ม '+r.winnerGroup:'ดูผลสุ่มบนจอครู'}</p></div>`:
-    r.phase==='EXIT'?'<div class="waiting">📝 เขียน Exit Ticket ลงใบภารกิจ: สถานการณ์ • วิธีสุ่ม • ประโยชน์</div>':
+    r.phase==='EXIT'?'<div class="waiting">📝 เขียน Exit Ticket ลงใบภารกิจ: จะใช้การทดลองสุ่มตัดสินใจเรื่องใด ใช้วิธีใด และมีประโยชน์อย่างไร?</div>':
     `<div class="waiting">${r.phase==='SUMMARY'?'🧠 ช่วยกันสรุปความรู้เรื่องการทดลองสุ่ม':
       r.phase==='ROLES'?'🃏 รอเปิดตัวละครบนจอครู':'🎮 รอดูภารกิจต่อไปบนจอครู'}</div>`;
   return `<section class="student-wrap"><div class="student-mini ${r.phase==='QUESTION'?'compact':''}"><img src="${img(p.role)}" alt="${esc(p.role)}"
     onerror="this.parentNode.classList.add('broken')"><span class="fallback">${FACE[p.role]}</span>
     <div><strong>${esc(p.studentName)} · ${esc(p.role)}</strong><small>กลุ่ม ${p.groupNo} · เลขที่ ${p.rollNo}</small>
       <span class="status ${status.out?'out':''}">${status.out?'💔 ตกรอบด่าน '+status.stage:'💚 ยังอยู่ในเกม'}</span></div></div>
+    <div id="connection-status" class="sync-banner ${S.online?'hidden':''}">📡 สัญญาณขัดข้อง — ทำใบภารกิจต่อได้ คำตอบที่กดส่งจะเก็บรอในเครื่อง</div>
     ${content}<p class="lightmuted center small">คำตอบส่งผ่านมือถือ • วิธีคิดเขียนในใบภารกิจ</p></section>`;}
 function badgePass(v){return v===null?'⏳':v?'✅':'❌';}
 function reportOverview(rep){const x=rep.summary;return `<div class="metrics">
     <div class="metric">ลงทะเบียน<strong>${x.registered}/${x.expected}</strong>คน</div>
-    <div class="metric">K ผ่าน 2/3<strong>${x.kPassed}</strong>${x.kPercent}%</div>
-    <div class="metric">P ผ่านตามเกณฑ์<strong>${x.pPassed}</strong>${x.pPercent}%</div>
+    <div class="metric">K ผ่าน 4/5<strong>${x.kPassed}</strong>${x.kPercent}%</div>
+    <div class="metric">P ผ่าน ≥70%<strong>${x.pPassed}</strong>${x.pPercent}%</div>
     <div class="metric">A ผ่านตามเกณฑ์<strong>${x.aPassed}</strong>${x.aPercent}%</div></div>
-    <div class="discussion">K ตรวจอัตโนมัติ · P ตรวจคำตอบเบื้องต้นและให้ครูยืนยันวิธีทำ · A ตรวจ Exit Ticket
+    <div class="discussion">K ตรวจอัตโนมัติ · P2/P3 ตรวจผลลัพธ์ในใบภารกิจ แล้วคิดเฉลี่ย 3 ด่าน · P4 ตรวจได้จากมือถือ · A ตรวจ Exit Ticket
       <p class="small">P รอตรวจ ${x.pPending} คน · A รอตรวจ ${x.aPending} คน · กดโหลดผลล่าสุดเมื่อแก้ข้อมูลในชีต</p></div>
     <h2>📊 คำตอบทั้งห้อง</h2><div class="question-grid">${Object.entries(rep.questions||{}).map(([q,st])=>
       `<div class="qbox"><h3>${esc(q)} · ส่ง ${st.submitted} คน</h3>
-      ${Array.isArray(st.distribution)?st.distribution.map((a,i)=>`<b>สถานการณ์ ${'กขค'[i]}</b>${statBars(a,st.submitted)}`).join(''):
+      ${Array.isArray(st.distribution)?st.distribution.map((a,i)=>`<b>สถานการณ์ ${'กขคงจ'[i]}</b>${statBars(a,st.submitted)}`).join(''):
         statBars(st.distribution,st.submitted)}</div>`).join('')}</div>`;}
 function scoreSelect(roll,key,allowed,current){return `<select class="score-input" data-roll="${roll}" data-score="${key}">
   <option value="">—</option>${allowed.map(n=>`<option value="${n}" ${current===n?'selected':''}>${n}</option>`).join('')}</select>`;}
-function reportIndividuals(rep){return `<p class="muted">ผล P จากมือถือเป็นคะแนนเบื้องต้น ครูตรวจแผนภาพและการแจกแจงก่อนยืนยันคะแนน · A ตรวจใบภารกิจ</p>
+function reportIndividuals(rep){return `<p class="muted">P2 ตรวจผลลัพธ์ถูกต้องจาก 6 แบบ · P3 ตรวจ 2 แบบ · P4 จำแนก 5 ข้อ · เฉลี่ยร้อยละ 3 ด่าน ผ่าน ≥70% · A ตรวจ Exit Ticket</p>
   <div class="table-wrap"><table><thead><tr><th>เลขที่ / ชื่อ</th><th>กลุ่ม / การ์ด</th><th>K</th>
     <th>P (ด่าน 2,3,4)</th><th>ตรวจ/บันทึก P</th><th>A (สถานการณ์,วิธีสุ่ม,ประโยชน์)</th><th>ตรวจ/บันทึก A</th></tr></thead><tbody>
   ${rep.individual.map(p=>`<tr><td><b>${p.rollNo}. ${esc(p.studentName)}</b></td><td>${p.groupNo} · ${esc(p.role)}</td>
-    <td>${p.K.score}/3 ${badgePass(p.K.passed)}</td>
-    <td>${p.P.score??'–'}/3 ${badgePass(p.P.passed)} ${p.P.verified?'':'(เบื้องต้น)'}</td>
+    <td>${p.K.score}/5 ${badgePass(p.K.passed)}</td>
+    <td>${p.P.percent??'–'}% ${badgePass(p.P.passed)} ${p.P.verified?'':'(รอตรวจใบภารกิจ)'}</td>
     <td><div class="report-controls">${['p2Score','p3Score','p4Score'].map((k,i)=>
-      scoreSelect(p.rollNo,k,i===2?[0,.5,1]:[0,1],p.P.components[i])).join('')}
+      scoreSelect(p.rollNo,k,Array.from({length:[7,3,6][i]},(_,n)=>n),p.P.components[i])).join('')}
       <button class="btn mint" data-act="save-p" data-roll="${p.rollNo}">💾 P</button></div></td>
     <td>${p.A.score??'–'}/3 ${badgePass(p.A.passed)}</td>
     <td><div class="report-controls">${['aSituation','aMethod','aBenefit'].map((k,i)=>
@@ -862,12 +927,14 @@ function downloadFile(name,body,mime){const url=URL.createObjectURL(new Blob([bo
 function downloadReport(type){const r=S.report;if(!r)return;
   const pass=x=>x===null?'รอประเมิน':x?'ผ่าน':'ไม่ผ่าน';
   const rows=r.individual.map(p=>[p.rollNo,p.studentName,p.groupNo,p.role,
-    ...['PRE','K1','K2','P2','P3','P4','K3'].map(q=>Array.isArray(p.answers[q]?.answer)?
+    ...['PRE','P2','P3','P4','K1','K2','K3','K4','K5'].map(q=>Array.isArray(p.answers[q]?.answer)?
       p.answers[q].answer.join(' / '):p.answers[q]?.answer??''),
-    p.K.score,pass(p.K.passed),p.P.score??'',pass(p.P.passed),p.P.verified?'ยืนยันแล้ว':'รอตรวจใบภารกิจ',
+    p.K.score,pass(p.K.passed),...(p.P.components||[]),p.P.percent??'',pass(p.P.passed),
+    p.P.verified?'ตรวจครบ':'รอตรวจใบภารกิจ',
     p.A.score??'',pass(p.A.passed)]);
-  const head=['เลขที่','ชื่อ-สกุล','กลุ่ม','การ์ด','PRE','K1','K2','P2','P3','P4','K3',
-    'K คะแนน','K ผล','P คะแนน','P ผล','สถานะ P','A คะแนน','A ผล'];
+  const head=['เลขที่','ชื่อ-สกุล','กลุ่ม','การ์ด','PRE','P2','P3','P4','K1','K2','K3','K4','K5',
+    'K คะแนน (เต็ม 5)','K ผล','P2 ถูก (จาก 6)','P3 ถูก (จาก 2)','P4 ถูก (จาก 5)',
+    'P ร้อยละเฉลี่ย','P ผล','สถานะ P','A คะแนน','A ผล'];
   if(type==='csv'){const cell=x=>{let t=String(x??'');if(/^[=+@-]/.test(t))t="'"+t;return '"'+t.replaceAll('"','""')+'"';};
     downloadFile('ศึกคนดวงดี_'+r.room.pin+'.csv','\uFEFF'+[head,...rows].map(a=>a.map(cell).join(',')).join('\r\n'),
       'text/csv;charset=utf-8');}
@@ -875,31 +942,44 @@ function downloadReport(type){const r=S.report;if(!r)return;
     `ลงทะเบียน ${r.summary.registered}/${r.summary.expected} คน`,
     `ผ่าน K ${r.summary.kPassed} คน · P ${r.summary.pPassed} คน · A ${r.summary.aPassed} คน`,'',
     'เลขที่ | ชื่อ | กลุ่ม | K | P | A',...r.individual.map(p=>
-      `${p.rollNo} | ${p.studentName} | ${p.groupNo} | ${p.K.score}/3 (${pass(p.K.passed)}) | ${p.P.score??'–'}/3 (${pass(p.P.passed)}) | ${p.A.score??'–'}/3 (${pass(p.A.passed)})`)];
+      `${p.rollNo} | ${p.studentName} | ${p.groupNo} | ${p.K.score}/5 (${pass(p.K.passed)}) | ${p.P.percent??'–'}% (${pass(p.P.passed)}) | ${p.A.score??'–'}/3 (${pass(p.A.passed)})`)];
     downloadFile('ศึกคนดวงดี_'+r.room.pin+'.txt',lines.join('\n'),'text/plain;charset=utf-8');}
   toast('ดาวน์โหลดรายงานเรียบร้อย');}
 function acceptRoom(r,force=false){const old=S.room;
+  if(old?.roomId===r.roomId&&Number(old.scene)>Number(r.scene))return; // ตัดผลโหลดเก่าที่กลับมาช้า
+  if(S.pin&&String(r.pin)!==String(S.pin))return;
   if(!old||old.scene!==r.scene){S.answerShown=r.phase==='REVEAL';S.drawReady=false;}
-  S.room=r;const key=S.mode+'|'+r.pin+'|'+r.scene+(r.phase==='LOBBY'?'|'+r.registered:'');
+  S.room=r;saveRoom(r);const key=S.mode+'|'+r.pin+'|'+r.scene;
   if(force||key!==S.viewKey){S.viewKey=key;render();}else updateLive();
   if(S.mode==='teacherRoom')bgmLevel(!!S.fx);
   if(S.mode==='studentRoom'&&old?.scene!==r.scene&&r.phase==='QUESTION')window.scrollTo?.(0,0);}
-async function refreshRoom(force=false){if(!S.pin)return;acceptRoom(await getRoom(S.pin),force);}
+let roomFlight=null;
+async function refreshRoom(force=false){if(!S.pin)return;const pin=S.pin;
+  if(roomFlight)return roomFlight;
+  roomFlight=(async()=>{const r=await getRoom(pin);if(S.pin===pin)acceptRoom(r,force);return r;})();
+  try{return await roomFlight;}finally{roomFlight=null;}}
 async function enterTeacherRoom(pin){S.pin=String(pin);S.mode='teacherRoom';S.champion=null;
   S.room=await getRoom(S.pin);S.answerShown=S.room.phase==='REVEAL';S.drawReady=false;
   S.viewKey='';render();bgm(true);
   if(S.room.phase==='DRAW'&&S.room.stage===4){try{S.champion=(await post('report',{pin:S.pin},true)).champion;render();}catch(_){}}}
-async function enterStudentRoom(p,rejoin=false){if(rejoin){const data=await post('register',{pin:p.pin,
-  rollNo:p.rollNo,studentName:p.studentName});p={...data.student,pin:p.pin};}
-  S.pin=p.pin;S.student=p;S.mode='studentRoom';await refreshRoom(true);
-  S.student.roomId=S.room.roomId;saveStudent();
-  try{const status=await post('status',{pin:S.pin,rollNo:p.rollNo,studentName:p.studentName,sessionKey:p.sessionKey});
-    if(status.questionId&&status.answer!==null)storeSent(status.questionId,status.answer);}catch(_){}
-  render();window.scrollTo?.(0,0);}
+async function enterStudentRoom(p,rejoin=false){S.pin=p.pin;S.student=p;S.mode='studentRoom';
+  if(!S.room||S.room.pin!==p.pin)await refreshRoom(true);
+  S.student.roomId=S.room.roomId;saveStudent();saveRoom(S.room);
+  if(rejoin)try{const status=await post('status',{pin:S.pin,rollNo:p.rollNo,
+    studentName:p.studentName,sessionKey:p.sessionKey});
+    S.student={...p,...status.student,roomId:S.room.roomId};saveStudent();
+    if(status.questionId&&status.answer!==null){storeSent(status.questionId,status.answer);
+      const pending=getPending();delete pending[status.questionId];savePending(pending);}
+  }catch(e){if(['STUDENT_SESSION_INVALID','STUDENT_NOT_REGISTERED'].includes(e.message))throw e;
+    connection(false);}
+  render();window.scrollTo?.(0,0);syncPending().catch(()=>{});}
 async function enterStudentByPin(pin,room){S.pin=pin;S.room=room;
   let saved;try{saved=JSON.parse(localStorage.getItem('luck_v6_student')||'null');}catch(_){saved=null;}
   if(saved?.pin===pin&&saved.roomId===room.roomId){try{await enterStudentRoom(saved,true);return;}catch(_){}}
   S.mode='studentRegister';render();}
+function offlineResume(pin){const p=(()=>{try{return JSON.parse(localStorage.getItem('luck_v6_student')||'null');}catch(_){return null;}})(),
+  r=cachedRoom(pin);if(!p||!r||p.pin!==pin||p.roomId!==r.roomId)return false;
+  S.pin=pin;S.student=p;S.room=r;S.mode='studentRoom';connection(false);render();return true;}
 async function openReports(){S.mode='teacherReport';S.report=null;S.tab='overview';render();
   S.report=await post('report',{pin:S.pin},true);render();}
 function timerKey(){return 'luck_timer_v6_'+S.pin+'_'+S.room?.scene;}
@@ -983,24 +1063,22 @@ async function handleForm(e){const form=e.target,id=form.id;
     await enterTeacherRoom(game.pin);sfx('win');toast('สร้างห้อง PIN '+game.pin+' แล้ว');},'กำลังสร้าง PIN และห้องเกม...');
   if(id==='join-form')return guarded(async()=>{const pin=String(f.get('pin')||'').trim();
     if(!/^[0-9]{4}$/.test(pin))throw Error('กรุณากรอก PIN 4 หลัก');
-    const room=await getRoom(pin);await enterStudentByPin(pin,room);},'กำลังค้นหาห้อง...');
+    try{const room=await getRoom(pin);await enterStudentByPin(pin,room);}
+    catch(e){if(!offlineResume(pin))throw e;}},'กำลังค้นหาห้อง...');
   if(id==='register-form')return guarded(async()=>{
     const data={pin:S.pin,studentName:f.get('studentName'),rollNo:f.get('rollNo'),
       groupNo:f.get('groupNo'),role:f.get('role')};
     if(!data.groupNo||!data.role)throw Error('กรุณาเลือกกลุ่มและการ์ด');
     const result=await post('register',data);await enterStudentRoom({...result.student,pin:S.pin});
     toast(result.rejoined?'กลับเข้าห้องเดิมแล้ว':'ลงทะเบียนสำเร็จ');},'กำลังบันทึกข้อมูลนักเรียน...');
-  if(form.matches('.answer-form'))return guarded(async()=>{
-    const q=form.dataset.q;let answer=f.get('answer');
-    if(q==='P4'){const all=[0,1,2].map(i=>f.get('p4_'+i));
-      if(all.some(v=>v===null))throw Error('กรุณาตอบสถานการณ์ทั้ง 3 ข้อ');answer=JSON.stringify(all);}
-    if(answer===null||answer==='')throw Error('กรุณาเลือกคำตอบ');
-    const p=S.student,res=await post('answer',{pin:S.pin,rollNo:p.rollNo,
-      studentName:p.studentName,sessionKey:p.sessionKey,questionId:q,answer});
-    if(res.accepted){let recorded=answer;
-      if(res.alreadySubmitted){const status=await post('status',{pin:S.pin,rollNo:p.rollNo,
-        studentName:p.studentName,sessionKey:p.sessionKey});recorded=status.answer;}
-      storeSent(q,recorded);render();toast('✅ ส่งคำตอบแล้ว');}},'กำลังส่งคำตอบ...');
+  if(form.matches('.answer-form')){try{const q=form.dataset.q;let answer=f.get('answer');
+      if(q==='P4'){const all=Array.from({length:5},(_,i)=>f.get('p4_'+i));
+        if(all.some(v=>v===null))throw Error('กรุณาตอบสถานการณ์ทั้ง 5 ข้อ');answer=JSON.stringify(all);}
+      if(q==='KALL'){const all=Object.fromEntries(K_IDS.map((k,i)=>[k,f.get('k_'+i)]));
+        if(Object.values(all).some(v=>v===null))throw Error('กรุณาตอบ K ให้ครบทั้ง 5 ข้อ');answer=JSON.stringify(all);}
+      if(answer===null||answer==='')throw Error('กรุณาเลือกคำตอบ');
+      queueAnswer(q,answer);refreshAnswerUI(q);syncPending().catch(()=>{});
+    }catch(e){toast(friendly(e),true);}return;}
 }
 document.addEventListener('click',e=>handleAction(e));
 document.addEventListener('submit',e=>handleForm(e));
@@ -1011,12 +1089,24 @@ document.addEventListener('input',e=>{if(e.target?.matches?.('#login-form input[
   if(key==='bgm'){S.bgmVolume=v;localStorage.setItem('luck_bgm_volume',String(v));bgmLevel(!!S.fx);}
   else{S.sfxVolume=v;localStorage.setItem('luck_sfx_volume',String(v));if(S.fx)S.fx.volume=v/100;}
   const x=$(key+'-percentage');if(x)x.textContent=v+'%';});
-setInterval(()=>{if(!S.busy&&S.pin&&S.mode==='teacherRoom')refreshRoom().catch(()=>{});},5000);
-setInterval(()=>{if(!S.busy&&S.pin&&S.mode==='studentRoom')refreshRoom().catch(()=>{});},8000);
+function pollLoop(){const teacher=S.mode==='teacherRoom',student=S.mode==='studentRoom',
+  base=teacher?(S.room?.phase==='QUESTION'||S.room?.phase==='LOBBY'?8500:18000):
+    student?(S.room?.phase==='QUESTION'?8500:11000):17000;
+  setTimeout(async()=>{if((S.mode==='teacherRoom'||S.mode==='studentRoom')&&S.pin&&!S.busy){
+      try{await refreshRoom();}catch(_){connection(false);}if(S.mode==='studentRoom')syncPending().catch(()=>{});}
+    pollLoop();},base+Math.random()*5000);}
+pollLoop();
+window.addEventListener('offline',()=>connection(false));
+window.addEventListener('online',()=>{if(S.pin&&['teacherRoom','studentRoom'].includes(S.mode)){
+  refreshRoom().then(()=>syncPending()).catch(()=>connection(false));}});
+document.addEventListener('visibilitychange',()=>{if(!document.hidden&&S.pin&&
+  ['teacherRoom','studentRoom'].includes(S.mode))refreshRoom().then(()=>syncPending()).catch(()=>{});});
 setInterval(updateClock,450);
 async function init(){const pin=new URLSearchParams(location.search).get('pin');
   if(pin){S.pin=pin;S.mode='studentEntry';render();await guarded(async()=>{
-    const room=await getRoom(pin);await enterStudentByPin(pin,room);},'กำลังเข้าห้องเกม...');return;}
+    try{const room=await getRoom(pin);await enterStudentByPin(pin,room);}
+    catch(e){if(!offlineResume(pin))throw e;toast('📄 เปิดข้อมูลเดิมในเครื่องได้แล้ว รอเชื่อมต่อเพื่อส่งคำตอบ');}
+  },'กำลังเข้าห้องเกม...');return;}
   S.mode='landing';S.pin='';S.room=null;render();}
 init();
 
